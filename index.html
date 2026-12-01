@@ -1,0 +1,1209 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Myクッカー</title>
+<meta name="description" content="家電・食材・食べたい物から一週間の夕食メニューと買い物リストを作り、体重・血圧を記録するアプリ">
+<meta name="theme-color" content="#e86a33">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Myクッカー">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+:root{
+  --bg:#fff8f3; --card:#ffffff; --text:#2b2420; --muted:#7a6d65; --line:#eadfd7;
+  --accent:#e86a33; --accent-weak:#fde7dc; --accent-text:#ffffff;
+  --ok:#2f8a57; --danger:#c8372d; --blue:#2f6fd0; --chip:#f3ece6;
+  --shadow:0 1px 3px rgba(60,30,10,.08);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#1b1714; --card:#26211d; --text:#f2ebe5; --muted:#b2a69d; --line:#3a332d;
+    --accent:#f0804c; --accent-weak:#3d2a20; --accent-text:#1b1714;
+    --ok:#5cc28a; --danger:#ff6b5e; --blue:#6ea2f0; --chip:#332c27;
+    --shadow:none;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
+  font-size:16px; line-height:1.55; -webkit-text-size-adjust:100%;
+  padding-bottom:calc(72px + env(safe-area-inset-bottom));
+}
+header.top{
+  position:sticky; top:0; z-index:10; background:var(--bg);
+  padding:calc(10px + env(safe-area-inset-top)) 16px 10px;
+  display:flex; align-items:center; gap:12px; border-bottom:1px solid var(--line);
+}
+header.top h1{font-size:20px; margin:0; flex:1; letter-spacing:.02em}
+header.top h1 span{color:var(--accent)}
+main{padding:12px 16px 24px; max-width:720px; margin:0 auto}
+h2{font-size:18px; margin:18px 0 8px}
+h3{font-size:16px; margin:0 0 6px}
+p{margin:6px 0}
+.muted{color:var(--muted); font-size:14px}
+.small{font-size:13px}
+.card{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin:10px 0; box-shadow:var(--shadow)}
+.row{display:flex; gap:8px; align-items:center}
+.row.wrap{flex-wrap:wrap}
+.grow{flex:1; min-width:0}
+.between{justify-content:space-between}
+button{font:inherit; cursor:pointer; border:none; border-radius:10px; padding:10px 14px; min-height:44px; background:var(--chip); color:var(--text)}
+button.primary{background:var(--accent); color:var(--accent-text); font-weight:600}
+button.ghost{background:transparent; border:1px solid var(--line)}
+button.danger{background:transparent; color:var(--danger); border:1px solid var(--line)}
+button.small{padding:6px 10px; min-height:36px; font-size:14px}
+button.icon{background:transparent; padding:6px 10px; font-size:22px; min-height:44px}
+button:disabled{opacity:.5}
+button.ai{
+  background:var(--accent); color:var(--accent-text); font-weight:800; font-size:26px; letter-spacing:.08em;
+  width:88px; height:88px; border-radius:50%; padding:0; box-shadow:0 4px 12px rgba(232,106,51,.35);
+}
+button.ai.mini{width:60px; height:60px; font-size:20px}
+input,textarea,select{
+  font:inherit; font-size:16px; width:100%; padding:10px 12px; border-radius:10px;
+  border:1px solid var(--line); background:var(--card); color:var(--text); min-height:44px;
+}
+textarea{min-height:90px; resize:vertical}
+label.f{display:block; margin:10px 0 4px; font-size:14px; color:var(--muted)}
+.list{list-style:none; margin:0; padding:0}
+.list li{display:flex; gap:10px; align-items:center; padding:10px 0; border-bottom:1px solid var(--line)}
+.list li:last-child{border-bottom:none}
+.chip{display:inline-block; background:var(--chip); border-radius:999px; padding:2px 10px; font-size:13px; margin:2px 4px 2px 0}
+.pill{display:inline-block; background:var(--accent-weak); color:var(--accent); border-radius:999px; padding:1px 8px; font-size:12px; font-weight:600}
+.dish{display:grid; grid-template-columns:3.2em 1fr; gap:2px 6px; margin:6px 0}
+.dish dt{color:var(--muted); font-size:13px; padding-top:2px}
+.dish dd{margin:0; font-weight:600}
+details summary{cursor:pointer; color:var(--muted); font-size:14px; padding:4px 0}
+.ing{font-size:14px; margin:4px 0 0; padding-left:1.1em}
+.ing li{margin:1px 0}
+.empty{text-align:center; color:var(--muted); padding:18px 8px}
+.ai-box{display:flex; gap:16px; align-items:center}
+.ai-box .steps{flex:1; font-size:14px; color:var(--muted)}
+.ai-box .steps b{color:var(--text)}
+.check{width:26px; height:26px; min-height:26px; flex:none; accent-color:var(--ok)}
+.done .grow{text-decoration:line-through; color:var(--muted)}
+.notice{background:var(--accent-weak); border-radius:12px; padding:10px 12px; font-size:13px; margin:10px 0}
+.progress{height:8px; background:var(--chip); border-radius:99px; overflow:hidden}
+.progress > i{display:block; height:100%; background:var(--ok)}
+svg.chart{width:100%; height:auto; display:block}
+svg.chart text{fill:var(--muted); font-size:10px}
+.legend{font-size:13px; color:var(--muted)}
+.legend i{display:inline-block; width:12px; height:3px; vertical-align:middle; margin:0 4px 0 10px; border-radius:2px}
+.seg{display:flex; background:var(--chip); border-radius:10px; padding:3px; gap:3px}
+.seg button{flex:1; min-height:34px; padding:4px; font-size:14px; background:transparent}
+.seg button.on{background:var(--card); font-weight:600; box-shadow:var(--shadow)}
+nav.tabs{
+  position:fixed; left:0; right:0; bottom:0; z-index:20; background:var(--card); border-top:1px solid var(--line);
+  display:flex; padding-bottom:env(safe-area-inset-bottom);
+}
+nav.tabs button{
+  flex:1; background:transparent; border-radius:0; padding:6px 0 4px; min-height:56px;
+  display:flex; flex-direction:column; align-items:center; gap:1px; font-size:11px; color:var(--muted);
+}
+nav.tabs button .ic{font-size:21px; line-height:1.2}
+nav.tabs button.on{color:var(--accent); font-weight:700}
+/* modal */
+.modal-back{position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:100; display:flex; align-items:flex-end; justify-content:center}
+.modal{
+  background:var(--bg); width:100%; max-width:720px; max-height:92vh; overflow:auto; -webkit-overflow-scrolling:touch;
+  border-radius:18px 18px 0 0; padding:16px 16px calc(16px + env(safe-area-inset-bottom));
+}
+@media (min-width:700px){ .modal-back{align-items:center} .modal{border-radius:18px} }
+.modal h2{margin-top:0}
+.modal .actions{display:flex; gap:8px; justify-content:flex-end; margin-top:14px; flex-wrap:wrap}
+pre.err{white-space:pre-wrap; word-break:break-word; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px; font-size:12px; max-height:50vh; overflow:auto; user-select:text; -webkit-user-select:text}
+.toast{
+  position:fixed; left:50%; transform:translateX(-50%); bottom:calc(84px + env(safe-area-inset-bottom)); z-index:200;
+  background:var(--text); color:var(--bg); padding:10px 16px; border-radius:12px; font-size:14px; max-width:90vw; text-align:center;
+  opacity:0; transition:opacity .2s; pointer-events:none;
+}
+.toast.show{opacity:1}
+.hidden{display:none !important}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>My<span>クッカー</span></h1>
+  <button class="icon" data-action="openSettings" aria-label="設定とバックアップ">⚙︎</button>
+</header>
+<main id="main"></main>
+<nav class="tabs" id="tabs">
+  <button data-tab="menu"><span class="ic">🍽</span>メニュー</button>
+  <button data-tab="shop"><span class="ic">🛒</span>買い物</button>
+  <button data-tab="food"><span class="ic">🥕</span>食材</button>
+  <button data-tab="tools"><span class="ic">🍳</span>家電</button>
+  <button data-tab="health"><span class="ic">📈</span>健康</button>
+</nav>
+<div class="toast" id="toast"></div>
+<input type="file" id="importFile" accept="application/json,.json" class="hidden">
+
+<script>
+'use strict';
+/* ============================================================
+   Myクッカー
+   - データはすべてこの端末の localStorage に保存します。
+   - 外部への送信、API キー、有料 API は一切使いません。
+   - 健康記録は端末内だけで扱い、診断や治療の助言はしません。
+   ============================================================ */
+const APP_VERSION = '1.0.0';
+const STORE_KEY = 'mycooker.data.v1';
+const TAB_KEY = 'mycooker.tab';
+
+const DEFAULT_APPLIANCES = [
+  { name: 'ホットクック', skill: '無水調理、煮込み（カレー・肉じゃが・豚の角煮など）、蒸し料理、混ぜながらの自動調理、予約調理', memo: '' },
+  { name: 'レコルト RSY-3（スープメーカー）', skill: 'ポタージュ、具だくさんスープ、豆乳、スムージー（加熱しながら撹拌）', memo: '' },
+  { name: 'アラジン グラファイトトースター', skill: '高火力ですばやく焼く。トースト、グラタン、焼き魚、焼き野菜、チキンのグリル', memo: '' },
+  { name: '電子レンジ', skill: '温め、解凍、野菜の下ごしらえ、レンジ蒸し', memo: '' },
+  { name: '炊飯器', skill: 'ご飯、炊き込みご飯、おかゆ', memo: '' },
+  { name: 'フードプロセッサー', skill: 'みじん切り、すりおろし、ペースト、ハンバーグ・つくねのたね', memo: '' },
+  { name: 'サーモス ポット型スモーカー', skill: '手軽な燻製（ゆで玉子、チーズ、鶏ささみ、サーモンなど）', memo: '' },
+  { name: 'ガスコンロ', skill: '強火の炒め物、茹で物、焼き物、揚げ物', memo: '' },
+  { name: '玉子焼き器', skill: '卵焼き、だし巻き玉子、少量の炒め物・焼き物', memo: '' },
+  { name: '鍋・フライパン', skill: '煮物、炒め物、焼き物、汁物など万能', memo: '' }
+];
+const BASIC_SEASONINGS = ['塩', 'こしょう', '砂糖', 'しょうゆ', 'みそ', '酢', 'みりん', '料理酒', 'サラダ油', 'ごま油', 'オリーブオイル', 'だし'];
+const DOW = ['日', '月', '火', '水', '木', '金', '土'];
+
+/* ---------------- utilities ---------------- */
+const $ = (sel, root = document) => root.querySelector(sel);
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad2 = (n) => String(n).padStart(2, '0');
+const ymd = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const today = () => ymd(new Date());
+function parseYmd(s) { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, (m || 1) - 1, d || 1); }
+function addDays(s, n) { const d = parseYmd(s); d.setDate(d.getDate() + n); return ymd(d); }
+function mdw(s) { const d = parseYmd(s); return `${d.getMonth() + 1}/${d.getDate()}（${DOW[d.getDay()]}）`; }
+function fmtNum(n) { if (n == null || isNaN(n)) return ''; return String(Math.round(n * 100) / 100); }
+function nfkc(s) { return String(s ?? '').normalize('NFKC'); }
+
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+/* ---------------- modal / error ---------------- */
+function openModal(html, onMount) {
+  const back = document.createElement('div');
+  back.className = 'modal-back';
+  back.innerHTML = `<div class="modal" role="dialog" aria-modal="true">${html}</div>`;
+  back.addEventListener('click', (e) => { if (e.target === back) closeModal(back); });
+  document.body.appendChild(back);
+  document.body.style.overflow = 'hidden';
+  if (onMount) onMount(back.firstElementChild, () => closeModal(back));
+  return back;
+}
+function closeModal(back) {
+  back.remove();
+  if (!document.querySelector('.modal-back')) document.body.style.overflow = '';
+}
+function errorText(err) {
+  if (err == null) return '';
+  if (typeof err === 'string') return err;
+  const head = `${err.name || 'Error'}: ${err.message || String(err)}`;
+  const stack = err.stack ? String(err.stack) : '';
+  if (!stack) return head;
+  return stack.startsWith(head) ? stack : `${head}\n${stack}`;
+}
+function showError(title, err, extra) {
+  const full = [
+    `【${title}】`,
+    errorText(err),
+    extra ? '\n' + extra : '',
+    `\n---\n日時: ${new Date().toLocaleString('ja-JP')}\nアプリ: Myクッカー ${APP_VERSION}\n端末: ${navigator.userAgent}`
+  ].join('\n');
+  openModal(`
+    <h2>エラーが発生しました</h2>
+    <p class="muted">下の全文をコピーして、相談するときに貼り付けてください。</p>
+    <pre class="err" id="errText">${esc(full)}</pre>
+    <div class="actions">
+      <button class="primary" data-x="copy">全文をコピー</button>
+      <button class="ghost" data-x="close">閉じる</button>
+    </div>`, (m, close) => {
+    m.querySelector('[data-x=close]').onclick = close;
+    m.querySelector('[data-x=copy]').onclick = async () => {
+      const ok = await copyText(full);
+      toast(ok ? '全文をコピーしました' : 'コピーできませんでした。文字を長押しして選択してください');
+    };
+  });
+}
+window.addEventListener('error', (e) => showError('予期しないエラー', e.error || e.message, e.filename ? `${e.filename}:${e.lineno}:${e.colno}` : ''));
+window.addEventListener('unhandledrejection', (e) => showError('予期しないエラー（非同期処理）', e.reason));
+
+async function copyText(text) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; }
+  } catch (_) { /* fall through */ }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.top = '-1000px';
+    document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
+    const ok = document.execCommand('copy'); ta.remove(); return ok;
+  } catch (_) { return false; }
+}
+
+/* ---------------- storage ---------------- */
+function defaultData() {
+  return {
+    app: 'mycooker', version: 1,
+    appliances: DEFAULT_APPLIANCES.map((a) => ({ id: uid(), ...a })),
+    pantry: [], wants: [], weeks: [], currentWeekId: null, health: [],
+    settings: { servings: 2, aiUrl: 'https://muse.ai' }
+  };
+}
+function normalizeData(d) {
+  const base = defaultData();
+  if (!d || typeof d !== 'object') return base;
+  const arr = (x) => (Array.isArray(x) ? x : []);
+  const out = {
+    app: 'mycooker', version: 1,
+    appliances: Array.isArray(d.appliances) ? d.appliances.filter((a) => a && a.name).map((a) => ({ id: a.id || uid(), name: String(a.name), skill: String(a.skill || ''), memo: String(a.memo || '') })) : base.appliances,
+    pantry: arr(d.pantry).filter((p) => p && p.name).map((p) => ({ id: p.id || uid(), name: String(p.name), amount: String(p.amount || '') })),
+    wants: arr(d.wants).filter((w) => w && w.name).map((w) => ({ id: w.id || uid(), name: String(w.name) })),
+    weeks: arr(d.weeks).filter((w) => w && Array.isArray(w.days)).map((w) => ({
+      id: w.id || uid(), startDate: w.startDate || today(), createdAt: w.createdAt || new Date().toISOString(),
+      updatedAt: w.updatedAt || w.createdAt || new Date().toISOString(),
+      days: w.days.map((x, i) => normalizeDay(x, i + 1)), checked: w.checked && typeof w.checked === 'object' ? w.checked : {}
+    })),
+    currentWeekId: d.currentWeekId || null,
+    health: arr(d.health).filter((h) => h && h.date).map((h) => ({
+      id: h.id || uid(), date: String(h.date), weight: numOrNull(h.weight), sys: numOrNull(h.sys), dia: numOrNull(h.dia), pulse: numOrNull(h.pulse)
+    })),
+    settings: { ...base.settings, ...(d.settings || {}) }
+  };
+  if (!out.weeks.find((w) => w.id === out.currentWeekId)) out.currentWeekId = out.weeks.length ? out.weeks[out.weeks.length - 1].id : null;
+  return out;
+}
+function numOrNull(v) { if (v === '' || v == null) return null; const n = Number(nfkc(v)); return isFinite(n) ? n : null; }
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return defaultData();
+    return normalizeData(JSON.parse(raw));
+  } catch (e) {
+    setTimeout(() => showError('保存データの読み込みに失敗しました（初期状態で起動しています。上書き保存する前にバックアップからの読み込みをお試しください）', e), 0);
+    S_LOAD_FAILED = true;
+    return defaultData();
+  }
+}
+let S_LOAD_FAILED = false;
+let S = loadData();
+function save() {
+  if (S_LOAD_FAILED) {
+    if (!confirm('前回の保存データを読み込めませんでした。このまま保存すると前のデータは上書きされます。保存しますか？')) return false;
+    S_LOAD_FAILED = false;
+  }
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); return true; }
+  catch (e) { showError('保存に失敗しました（端末の空き容量やプライベートブラウズを確認してください）', e); return false; }
+}
+
+/* ---------------- menu data helpers ---------------- */
+function currentWeek() { return S.weeks.find((w) => w.id === S.currentWeekId) || null; }
+function normalizeDay(x, fallbackDay) {
+  x = x || {};
+  return {
+    day: Number(x.day) || fallbackDay,
+    main: String(x.main || ''), side: String(x.side || ''), soup: String(x.soup || ''),
+    appliances: Array.isArray(x.appliances) ? x.appliances.map(String).filter(Boolean) : [],
+    ingredients: Array.isArray(x.ingredients) ? x.ingredients.filter((g) => g && g.name).map((g) => ({ name: String(g.name), amount: g.amount == null || g.amount === '' ? null : Number(g.amount), unit: String(g.unit || '') })) : [],
+    memo: String(x.memo || '')
+  };
+}
+
+/* ---------------- amount / name normalization ---------------- */
+const UNIT_ALIAS = { 'グラム': 'g', 'ｇ': 'g', 'gr': 'g', 'キロ': 'kg', 'キログラム': 'kg', 'cc': 'ml', 'ミリリットル': 'ml', 'ミリ': 'ml', 'リットル': 'l', 'こ': '個', 'コ': '個', 'ケ': '個' };
+function normUnit(u) {
+  let s = nfkc(u).trim().toLowerCase();
+  if (UNIT_ALIAS[s]) s = UNIT_ALIAS[s];
+  return s;
+}
+function normName(n) {
+  return nfkc(n).toLowerCase().replace(/[（(][^）)]*[）)]/g, '').replace(/[\s・･]/g, '').trim();
+}
+// "300g" "大さじ2" "1/2本" "2〜3個" "少々" → {amount, unit}
+function parseAmount(v) {
+  if (v == null || v === '') return { amount: null, unit: '' };
+  if (typeof v === 'number') return { amount: isFinite(v) ? v : null, unit: '' };
+  let s = nfkc(v).trim();
+  const pre = s.match(/^(大さじ|小さじ|カップ)\s*/);
+  let prefix = '';
+  if (pre) { prefix = pre[1]; s = s.slice(pre[0].length); }
+  const m = s.match(/^約?\s*(\d+(?:\.\d+)?)(?:\s*\/\s*(\d+(?:\.\d+)?))?(?:\s*[〜~\-ー]\s*(\d+(?:\.\d+)?))?\s*(.*)$/);
+  if (!m) return { amount: null, unit: (prefix + s).trim() };
+  let a = Number(m[1]);
+  if (m[2]) a = a / Number(m[2]);
+  if (m[3]) a = Math.max(a, Number(m[3]));
+  const unit = (prefix || m[4] || '').trim();
+  return { amount: a, unit };
+}
+
+/* ---------------- AI prompt builders ---------------- */
+function latestHealth() {
+  const sorted = [...S.health].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  return { w: sorted.find((h) => h.weight != null) || null, bp: sorted.find((h) => h.sys != null && h.dia != null) || null };
+}
+function contextBlock() {
+  const lines = [];
+  lines.push('【使える家電・器具】（この中から選んでください。名前はこの表記のままで）');
+  if (S.appliances.length) S.appliances.forEach((a) => {
+    const extra = [a.skill && `得意技: ${a.skill}`, a.memo && `メモ: ${a.memo}`].filter(Boolean).join(' ／ ');
+    lines.push(`- ${a.name}${extra ? `（${extra}）` : ''}`);
+  });
+  else lines.push('- （登録なし。一般的な鍋・フライパンで作れる料理にしてください）');
+  lines.push('');
+  lines.push('【家にある食材】（できるだけ優先して使ってください）');
+  if (S.pantry.length) S.pantry.forEach((p) => lines.push(`- ${p.name}${p.amount ? `（${p.amount}）` : ''}`));
+  else lines.push('- （登録なし）');
+  lines.push('');
+  lines.push('【食べたい物】（あれば週のどこかに入れてください）');
+  if (S.wants.length) S.wants.forEach((w) => lines.push(`- ${w.name}`));
+  else lines.push('- （特になし）');
+  const { w, bp } = latestHealth();
+  if (w || bp) {
+    lines.push('');
+    lines.push('【参考：最近の記録】');
+    if (w) lines.push(`- 体重: ${fmtNum(w.weight)} kg（${w.date}）`);
+    if (bp) lines.push(`- 血圧: ${fmtNum(bp.sys)}/${fmtNum(bp.dia)} mmHg（${bp.date}）`);
+    lines.push('血圧が高めであれば、一般的な家庭料理の配慮として塩分控えめ寄りの献立にしてください。体重はカロリーや量の目安として参考にする程度で構いません。医療的な診断や治療の助言は書かないでください。');
+  }
+  return lines.join('\n');
+}
+function formatBlock(dayNumbers) {
+  const first = dayNumbers[0];
+  const count = dayNumbers.length;
+  return `【回答の形式】（アプリが自動で読み取るので、必ずこの形式を守ってください）
+- 説明文やあいさつは不要です。下の形の JSON を \`\`\`json と \`\`\` で囲んで、1つだけ出力してください。
+- "days" には ${count === 1 ? `${first}日目の1日分だけ（"day": ${first}）` : `1日目から7日目までの7日分（"day": 1〜7）`} を入れてください。
+- "amount" は数字だけ（例: 300、0.5）。量を決めにくい物は "amount": null、"unit": "適量" にしてください。
+- 食材名は「鶏もも肉」「玉ねぎ」のような一般的な名前で、同じ食材は毎回同じ表記にそろえてください。
+- 調味料も必要なら "ingredients" に入れてください。
+- "appliances" には、上の【使える家電・器具】の名前をそのまま書いてください。
+
+\`\`\`json
+{
+  "days": [
+    {
+      "day": ${first},
+      "main": "主菜の料理名",
+      "side": "副菜の料理名",
+      "soup": "汁物の料理名",
+      "appliances": ["ホットクック", "電子レンジ"],
+      "ingredients": [
+        {"name": "鶏もも肉", "amount": 300, "unit": "g"},
+        {"name": "玉ねぎ", "amount": 1, "unit": "個"},
+        {"name": "しょうゆ", "amount": 2, "unit": "大さじ"}
+      ],
+      "memo": "ひとことメモ（作り方のコツなど。任意）"
+    }
+  ]
+}
+\`\`\``;
+}
+function buildWeekPrompt(startDate) {
+  const n = Number(S.settings.servings) || 2;
+  return `一週間分（7日分）の夕食メニューを考えてください。
+
+【お願い】
+- ${mdw(startDate)}から7日間（1日目〜7日目）の夕食です。${n}人分の分量でお願いします。
+- 各日に「主菜」「副菜」「汁物」を1品ずつ。
+- 各日に使う家電・器具と、その日に必要な食材（分量つき）を書いてください。
+- 家にある食材をできるだけ優先して使い、食べたい物があれば週のどこかに入れてください。
+- 同じ料理が続かないように、和・洋・中などのバランスもお願いします。
+
+${contextBlock()}
+
+${formatBlock([1, 2, 3, 4, 5, 6, 7])}`;
+}
+function buildDayPrompt(week, dayNo) {
+  const n = Number(S.settings.servings) || 2;
+  const cur = week.days.find((d) => d.day === dayNo);
+  const others = week.days.filter((d) => d.day !== dayNo).map((d) => `- ${d.day}日目: ${[d.main, d.side, d.soup].filter(Boolean).join(' ／ ')}`).join('\n');
+  return `一週間の夕食メニューのうち、${dayNo}日目（${mdw(addDays(week.startDate, dayNo - 1))}）の夕食だけを作り直してください。
+
+【お願い】
+- ${n}人分の分量で、「主菜」「副菜」「汁物」を1品ずつ。
+- 使う家電・器具と、必要な食材（分量つき）も書いてください。
+- 今の${dayNo}日目（${cur ? [cur.main, cur.side, cur.soup].filter(Boolean).join(' ／ ') : 'なし'}）とは違う料理にしてください。
+- ほかの日と同じ料理にならないようにしてください。
+${others || '- （ほかの日のメニューなし）'}
+
+${contextBlock()}
+
+${formatBlock([dayNo])}`;
+}
+
+/* AI ボタン：プロンプトをコピーして Muse を開く */
+function runAI(prompt) {
+  const url = (S.settings.aiUrl || 'https://muse.ai').trim();
+  const copying = copyText(prompt);
+  // iPhone ではユーザー操作の直後でないと新しい画面が開けないので、コピーの完了を待たずに開く
+  let opened = null;
+  try { opened = window.open(url, '_blank', 'noopener'); } catch (_) { /* ignore */ }
+  copying.then((ok) => {
+    if (ok) toast('質問文をコピーしました。Muse に貼り付けて送ってください');
+    else showPromptFallback(prompt, url);
+    if (!opened && ok) setTimeout(() => { location.href = url; }, 400);
+  });
+}
+function showPromptFallback(prompt, url) {
+  openModal(`
+    <h2>質問文</h2>
+    <p class="muted">自動でコピーできませんでした。下の「全文をコピー」を押してから Muse を開いてください。</p>
+    <pre class="err">${esc(prompt)}</pre>
+    <div class="actions">
+      <button class="primary" data-x="copy">全文をコピー</button>
+      <a href="${esc(url)}" target="_blank" rel="noopener"><button class="ghost">Muse を開く</button></a>
+      <button class="ghost" data-x="close">閉じる</button>
+    </div>`, (m, close) => {
+    m.querySelector('[data-x=close]').onclick = close;
+    m.querySelector('[data-x=copy]').onclick = async () => toast((await copyText(prompt)) ? 'コピーしました' : '長押しで選択してコピーしてください');
+  });
+}
+
+/* ---------------- tolerant response parser ---------------- */
+const KEY_ALIASES = {
+  days: ['days', 'menu', 'menus', 'week', 'dinners', '献立', 'メニュー', '日別'],
+  day: ['day', 'dayNumber', 'day_no', 'no', '日', '日目', '何日目'],
+  main: ['main', 'main_dish', 'mainDish', '主菜'],
+  side: ['side', 'side_dish', 'sideDish', 'sides', '副菜'],
+  soup: ['soup', '汁物', 'スープ', 'みそ汁'],
+  appliances: ['appliances', 'tools', 'equipment', 'devices', '家電', '器具', '家電・器具', '使用する家電・器具', '使う家電'],
+  ingredients: ['ingredients', 'foods', 'materials', '食材', '材料', '必要な食材'],
+  memo: ['memo', 'note', 'notes', 'tips', 'メモ', 'ひとこと'],
+  name: ['name', 'item', 'food', '名前', '食材名', '材料名'],
+  amount: ['amount', 'qty', 'quantity', '分量', '量', '数量'],
+  unit: ['unit', 'units', '単位']
+};
+function pick(obj, key) {
+  if (!obj || typeof obj !== 'object') return undefined;
+  for (const k of KEY_ALIASES[key]) if (obj[k] !== undefined) return obj[k];
+  const lower = Object.keys(obj).reduce((m, k) => (m[nfkc(k).toLowerCase().trim()] = obj[k], m), {});
+  for (const k of KEY_ALIASES[key]) { const v = lower[nfkc(k).toLowerCase()]; if (v !== undefined) return v; }
+  return undefined;
+}
+function asText(v) {
+  if (v == null) return '';
+  if (Array.isArray(v)) return v.map(asText).filter(Boolean).join('、');
+  if (typeof v === 'object') return asText(pick(v, 'name') ?? Object.values(v)[0]);
+  return String(v).trim();
+}
+function asList(v) {
+  if (v == null) return [];
+  if (Array.isArray(v)) return v.map(asText).filter(Boolean);
+  return String(v).split(/[、,，\/／]+/).map((s) => s.trim()).filter(Boolean);
+}
+function parseIngredient(g) {
+  if (g == null) return null;
+  if (typeof g === 'string') {
+    const s = nfkc(g).replace(/^[\s\-・*•●]+/, '').trim();
+    if (!s) return null;
+    const m = s.match(/^(.+?)[\s:：…]+((?:大さじ|小さじ|カップ|約)?\s*[\d.\/]+.*|少々|適量|少量|ひとつまみ|お好みで|適宜)$/);
+    if (m) { const a = parseAmount(m[2]); return { name: m[1].trim(), amount: a.amount, unit: a.unit }; }
+    const m2 = s.match(/^(.+?)(\d[\d.\/]*\s*\S*)$/);
+    if (m2 && !/^\d/.test(s)) { const a = parseAmount(m2[2]); return { name: m2[1].trim(), amount: a.amount, unit: a.unit }; }
+    return { name: s, amount: null, unit: '' };
+  }
+  if (typeof g === 'object') {
+    const name = asText(pick(g, 'name'));
+    if (!name) return null;
+    let amount = pick(g, 'amount');
+    let unit = pick(g, 'unit');
+    unit = unit == null ? '' : String(unit).trim();
+    if (typeof amount === 'string') {
+      const a = parseAmount(amount);
+      amount = a.amount;
+      if (!unit) unit = a.unit;
+    } else if (typeof amount !== 'number' || !isFinite(amount)) amount = null;
+    // "大さじ" + 2 のような組み合わせはそのまま
+    return { name, amount, unit };
+  }
+  return null;
+}
+function dayFromObj(o, idx) {
+  let dayNo = pick(o, 'day');
+  if (typeof dayNo === 'string') { const m = nfkc(dayNo).match(/\d+/); dayNo = m ? Number(m[0]) : null; }
+  const ings = pick(o, 'ingredients');
+  let ingList = [];
+  if (Array.isArray(ings)) ingList = ings.map(parseIngredient).filter(Boolean);
+  else if (ings && typeof ings === 'object') ingList = Object.entries(ings).map(([k, v]) => parseIngredient(`${k} ${v}`)).filter(Boolean);
+  else if (typeof ings === 'string') ingList = ings.split(/[\n、,]+/).map(parseIngredient).filter(Boolean);
+  return {
+    day: Number(dayNo) || idx + 1,
+    main: asText(pick(o, 'main')), side: asText(pick(o, 'side')), soup: asText(pick(o, 'soup')),
+    appliances: asList(pick(o, 'appliances')), ingredients: ingList, memo: asText(pick(o, 'memo'))
+  };
+}
+function jsonCandidates(text) {
+  const c = [];
+  const fence = /```[a-zA-Z]*\s*([\s\S]*?)```/g;
+  let m;
+  while ((m = fence.exec(text))) c.push(m[1]);
+  const fo = text.indexOf('{'), lo = text.lastIndexOf('}');
+  if (fo >= 0 && lo > fo) c.push(text.slice(fo, lo + 1));
+  const fa = text.indexOf('['), la = text.lastIndexOf(']');
+  if (fa >= 0 && la > fa) c.push(text.slice(fa, la + 1));
+  return c;
+}
+function tryJson(s) {
+  const attempts = [
+    (x) => x,
+    (x) => x.replace(/[“”„‟″]/g, '"').replace(/[‘’]/g, "'"),
+    (x) => x.replace(/^\s*\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, ''),
+    (x) => x.replace(/,\s*([}\]])/g, '$1'),
+    (x) => x.replace(/[｛]/g, '{').replace(/[｝]/g, '}').replace(/[［]/g, '[').replace(/[］]/g, ']'),
+    (x) => x.replace(/"\s*：/g, '":').replace(/([}\]"\d])\s*，/g, '$1,'),
+    (x) => x.replace(/:\s*(\d+(?:\.\d+)?)\s*(g|ml|個|本|枚)\b/g, ': "$1$2"'),
+    (x) => x.replace(/'/g, '"')
+  ];
+  let cur = s, lastErr = null;
+  for (const f of attempts) {
+    cur = f(cur);
+    try { return { ok: true, value: JSON.parse(cur) }; } catch (e) { lastErr = e; }
+  }
+  return { ok: false, error: lastErr };
+}
+function daysFromValue(v) {
+  if (Array.isArray(v)) {
+    if (v.length && typeof v[0] === 'object' && (pick(v[0], 'main') !== undefined || pick(v[0], 'ingredients') !== undefined)) return v;
+    return null;
+  }
+  if (v && typeof v === 'object') {
+    const d = pick(v, 'days');
+    if (Array.isArray(d)) return d;
+    if (d && typeof d === 'object') return Object.values(d);
+    if (pick(v, 'main') !== undefined) return [v];
+  }
+  return null;
+}
+// 文章（箇条書き）で返ってきた場合の予備の読み取り
+function parsePlainText(text) {
+  const lines = nfkc(text).split(/\r?\n/);
+  const days = [];
+  let cur = null, mode = null;
+  const startDay = (n) => { cur = { day: n, main: '', side: '', soup: '', appliances: [], ingredients: [], memo: '' }; days.push(cur); mode = null; };
+  for (let raw of lines) {
+    const line = raw.replace(/[*#>]+/g, ' ').trim();
+    if (!line) continue;
+    const dm = line.match(/^(?:【|\[)?\s*(?:(\d+)\s*日目|day\s*(\d+)|第\s*(\d+)\s*日)/i);
+    if (dm) { startDay(Number(dm[1] || dm[2] || dm[3])); const rest = line.replace(dm[0], ''); if (!/[:：]/.test(rest)) continue; }
+    if (!cur) continue;
+    const f = line.match(/^(?:[-・•]\s*)?(主菜|副菜|汁物|スープ|家電[^:：]*|器具[^:：]*|使用[^:：]*|使う[^:：]*|食材[^:：]*|材料[^:：]*|必要な食材[^:：]*|メモ)\s*[:：]\s*(.*)$/);
+    if (f) {
+      const k = f[1], v = f[2].trim();
+      if (k === '主菜') { cur.main = v; mode = null; }
+      else if (k === '副菜') { cur.side = v; mode = null; }
+      else if (k === '汁物' || k === 'スープ') { cur.soup = v; mode = null; }
+      else if (/^(家電|器具|使用|使う)/.test(k)) { cur.appliances = asList(v); mode = null; }
+      else if (/^(食材|材料|必要な食材)/.test(k)) { mode = 'ing'; if (v) v.split(/[、,]/).map(parseIngredient).filter(Boolean).forEach((g) => cur.ingredients.push(g)); }
+      else if (k === 'メモ') { cur.memo = v; mode = null; }
+      continue;
+    }
+    if (mode === 'ing' && /^[-・•]/.test(line)) { const g = parseIngredient(line); if (g) cur.ingredients.push(g); }
+  }
+  return days.filter((d) => d.main || d.side || d.soup);
+}
+function parseAIResponse(text) {
+  const src = String(text || '');
+  if (!src.trim()) throw new Error('貼り付けた文章が空でした。Muse の回答をコピーしてからもう一度お試しください。');
+  const errors = [];
+  for (const cand of jsonCandidates(src)) {
+    const r = tryJson(cand.trim());
+    if (!r.ok) { errors.push(r.error && r.error.message); continue; }
+    const raw = daysFromValue(r.value);
+    if (raw && raw.length) {
+      const days = raw.map(dayFromObj).filter((d) => d.main || d.side || d.soup || d.ingredients.length);
+      if (days.length) return days;
+    }
+  }
+  const plain = parsePlainText(src);
+  if (plain.length) return plain;
+  const e = new Error('回答からメニューを読み取れませんでした。Muse の回答の ```json から ``` までが全部コピーされているか確認してください。');
+  e.details = `JSON の解析エラー: ${errors.filter(Boolean).join(' / ') || 'JSON が見つかりません'}\n\n--- 貼り付けた文章（先頭2000文字）---\n${src.slice(0, 2000)}`;
+  throw e;
+}
+
+/* 貼り付け：クリップボードを読む → だめなら手入力欄 */
+async function readPaste(onText) {
+  let text = '';
+  try {
+    if (navigator.clipboard && navigator.clipboard.readText) text = await navigator.clipboard.readText();
+  } catch (_) { text = ''; }
+  if (text && text.trim()) { onText(text); return; }
+  openModal(`
+    <h2>回答を貼り付け</h2>
+    <p class="muted">クリップボードを読めませんでした。下の欄を長押しして「ペースト」してから「読み取る」を押してください。</p>
+    <textarea id="pasteArea" rows="10" placeholder="ここに Muse の回答を貼り付け"></textarea>
+    <div class="actions">
+      <button class="ghost" data-x="close">やめる</button>
+      <button class="primary" data-x="ok">読み取る</button>
+    </div>`, (m, close) => {
+    m.querySelector('[data-x=close]').onclick = close;
+    m.querySelector('[data-x=ok]').onclick = () => { const v = m.querySelector('#pasteArea').value; close(); onText(v); };
+  });
+}
+
+/* ---------------- shopping list ---------------- */
+function findPantry(name) {
+  const n = normName(name);
+  if (!n) return null;
+  let hit = S.pantry.find((p) => normName(p.name) === n);
+  if (hit) return hit;
+  return S.pantry.find((p) => {
+    const q = normName(p.name);
+    const shorter = q.length < n.length ? q : n;
+    return shorter.length >= 3 && (q.includes(n) || n.includes(q));
+  }) || null;
+}
+function buildShopping(week) {
+  const agg = new Map();
+  week.days.forEach((d) => d.ingredients.forEach((g) => {
+    const key = normName(g.name);
+    if (!key) return;
+    if (!agg.has(key)) agg.set(key, { key, name: g.name.trim(), qty: new Map(), texts: new Set(), days: new Set() });
+    const it = agg.get(key);
+    it.days.add(d.day);
+    if (g.amount != null && isFinite(g.amount)) {
+      const u = normUnit(g.unit);
+      it.qty.set(u, (it.qty.get(u) || 0) + Number(g.amount));
+    } else it.texts.add(nfkc(g.unit || '適量').trim() || '適量');
+  }));
+  const need = [], have = [];
+  for (const it of agg.values()) {
+    const p = findPantry(it.name);
+    if (!p) { need.push(it); continue; }
+    const pa = parseAmount(p.amount);
+    if (pa.amount == null) { have.push({ ...it, pantry: p, note: '家にあり' }); continue; }
+    const pu = normUnit(pa.unit);
+    if (it.qty.has(pu)) {
+      const rest = it.qty.get(pu) - pa.amount;
+      if (rest > 0.0001) {
+        const remain = { ...it, qty: new Map([[pu, rest]]), texts: new Set(), pantry: p, note: `家に${p.amount}あり・不足分` };
+        need.push(remain); continue;
+      }
+      have.push({ ...it, pantry: p, note: `家に${p.amount}あり` }); continue;
+    }
+    have.push({ ...it, pantry: p, note: `家に${p.amount}あり（単位が違うので量は要確認）` });
+  }
+  const sortFn = (a, b) => a.name.localeCompare(b.name, 'ja');
+  return { need: need.sort(sortFn), have: have.sort(sortFn) };
+}
+function qtyLabel(it) {
+  const parts = [];
+  for (const [u, q] of it.qty) parts.push(`${fmtNum(q)}${u}`.replace(/^(\d.*)(大さじ|小さじ|カップ)$/, '$2$1'));
+  for (const t of it.texts) parts.push(t);
+  return parts.join('＋');
+}
+
+/* ---------------- rendering ---------------- */
+let TAB = 'menu';
+try { TAB = localStorage.getItem(TAB_KEY) || 'menu'; } catch (_) { /* ignore */ }
+let healthRange = 90;
+let menuStartDate = today();
+
+function setTab(t) {
+  TAB = t;
+  try { localStorage.setItem(TAB_KEY, t); } catch (_) { /* ignore */ }
+  render();
+  window.scrollTo(0, 0);
+}
+function render() {
+  document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === TAB));
+  const main = $('#main');
+  try {
+    main.innerHTML = ({ menu: renderMenu, shop: renderShop, food: renderFood, tools: renderTools, health: renderHealth }[TAB] || renderMenu)();
+  } catch (e) { showError('画面の表示に失敗しました', e); }
+}
+
+function dayCard(week, d, editable) {
+  const date = addDays(week.startDate, d.day - 1);
+  const isToday = date === today();
+  return `<div class="card">
+    <div class="row between">
+      <h3>${d.day}日目 <span class="muted small">${mdw(date)}</span> ${isToday ? '<span class="pill">今日</span>' : ''}</h3>
+      ${editable ? `<button class="small ghost" data-action="changeDay" data-day="${d.day}">変更</button>` : ''}
+    </div>
+    <dl class="dish">
+      <dt>主菜</dt><dd>${esc(d.main) || '—'}</dd>
+      <dt>副菜</dt><dd>${esc(d.side) || '—'}</dd>
+      <dt>汁物</dt><dd>${esc(d.soup) || '—'}</dd>
+    </dl>
+    ${d.appliances.length ? `<div>${d.appliances.map((a) => `<span class="chip">${esc(a)}</span>`).join('')}</div>` : ''}
+    ${d.ingredients.length ? `<details><summary>食材（${d.ingredients.length}品）</summary><ul class="ing">${d.ingredients.map((g) => `<li>${esc(g.name)} <span class="muted">${esc(g.amount != null ? `${fmtNum(g.amount)}${g.unit}`.replace(/^(\d.*)(大さじ|小さじ|カップ)$/, '$2$1') : g.unit || '適量')}</span></li>`).join('')}</ul></details>` : ''}
+    ${d.memo ? `<p class="muted small">💡 ${esc(d.memo)}</p>` : ''}
+  </div>`;
+}
+
+function renderMenu() {
+  const w = currentWeek();
+  let html = '';
+  html += `<div class="card">
+    <h3>${w ? '新しい一週間を作る' : '一週間の夕食メニューを作る'}</h3>
+    <label class="f" for="startDate">1日目の日付</label>
+    <input type="date" id="startDate" value="${esc(menuStartDate)}" data-change="startDate">
+    <div class="ai-box" style="margin-top:12px">
+      <button class="ai" data-action="aiWeek" aria-label="AI に質問文をコピーして Muse を開く">AI</button>
+      <div class="steps">
+        <div>① <b>AI</b> を押すと質問文がコピーされ、Muse が開きます</div>
+        <div>② Muse に貼り付けて送り、回答をコピー</div>
+        <div>③ 戻って <b>貼り付けて読み取る</b></div>
+      </div>
+    </div>
+    <button class="primary" style="width:100%;margin-top:12px" data-action="pasteWeek">貼り付けて読み取る</button>
+  </div>`;
+  if (w) {
+    const end = addDays(w.startDate, 6);
+    html += `<h2>今週のメニュー <span class="muted small">${mdw(w.startDate)}〜${mdw(end)}</span></h2>`;
+    html += [...w.days].sort((a, b) => a.day - b.day).map((d) => dayCard(w, d, true)).join('');
+  } else {
+    html += `<div class="empty">まだメニューがありません。<br>家電・食材・食べたい物を登録して、<b>AI</b> ボタンから作りましょう。</div>`;
+  }
+  // history
+  const hist = [...S.weeks].sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+  if (hist.length) {
+    html += `<h2>履歴</h2><div class="card"><ul class="list">${hist.map((h) => `
+      <li>
+        <div class="grow">
+          <div><b>${mdw(h.startDate)}〜${mdw(addDays(h.startDate, 6))}</b> ${h.id === S.currentWeekId ? '<span class="pill">表示中</span>' : ''}</div>
+          <div class="muted small">${esc(h.days.slice(0, 3).map((d) => d.main).filter(Boolean).join('、'))}…</div>
+        </div>
+        <button class="small ghost" data-action="viewWeek" data-id="${h.id}">見る</button>
+      </li>`).join('')}</ul></div>`;
+  }
+  return html;
+}
+
+function renderShop() {
+  const w = currentWeek();
+  if (!w) return `<h2>買い物リスト</h2><div class="empty">メニューを作ると、足りない食材がここに一覧になります。</div>`;
+  const { need, have } = buildShopping(w);
+  const checkedCount = need.filter((it) => w.checked[it.key] === qtyLabel(it)).length;
+  const pct = need.length ? Math.round((checkedCount / need.length) * 100) : 100;
+  let html = `<h2>買い物リスト <span class="muted small">${mdw(w.startDate)}〜${mdw(addDays(w.startDate, 6))}</span></h2>
+    <p class="muted small">7日分の食材を合計し、「家にある食材」を差し引いた足りない物だけを表示しています。メニューを変更すると自動で作り直します。</p>`;
+  if (!need.length) {
+    html += `<div class="card empty">足りない食材はありません 🎉</div>`;
+  } else {
+    html += `<div class="card">
+      <div class="row between small"><span>${checkedCount} / ${need.length} 購入済み</span>
+      ${checkedCount ? '<button class="small ghost" data-action="uncheckAll">チェックを外す</button>' : ''}</div>
+      <div class="progress" style="margin:6px 0 4px"><i style="width:${pct}%"></i></div>
+      <ul class="list">${need.map((it) => {
+        const on = w.checked[it.key] === qtyLabel(it);
+        return `<li class="${on ? 'done' : ''}">
+          <input type="checkbox" class="check" data-change="shopCheck" data-key="${esc(it.key)}" ${on ? 'checked' : ''} aria-label="${esc(it.name)}を購入済みにする">
+          <div class="grow"><div>${esc(it.name)}</div>${it.note ? `<div class="muted small">${esc(it.note)}</div>` : ''}</div>
+          <div class="muted" style="text-align:right">${esc(qtyLabel(it))}</div>
+        </li>`;
+      }).join('')}</ul></div>`;
+  }
+  if (have.length) {
+    html += `<details class="card"><summary>家にあるので除いた食材（${have.length}）</summary><ul class="list">${have.map((it) => `
+      <li><div class="grow">${esc(it.name)}<div class="muted small">${esc(it.note)}</div></div><div class="muted">${esc(qtyLabel(it))}</div></li>`).join('')}</ul></details>`;
+  }
+  return html;
+}
+
+function renderFood() {
+  let html = `<h2>家にある食材</h2>
+  <div class="card">
+    <div class="row">
+      <input class="grow" id="pantryName" placeholder="食材名（例: 鶏もも肉）" enterkeyhint="next">
+      <input id="pantryAmount" placeholder="量（任意）" style="width:34%" enterkeyhint="done">
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button class="primary grow" data-action="addPantry">追加</button>
+      <button class="ghost small" data-action="addSeasonings">基本調味料をまとめて追加</button>
+    </div>
+    ${S.pantry.length ? `<ul class="list" style="margin-top:6px">${S.pantry.map((p) => `
+      <li><div class="grow"><div>${esc(p.name)}</div>${p.amount ? `<div class="muted small">${esc(p.amount)}</div>` : ''}</div>
+      <button class="small ghost" data-action="editPantry" data-id="${p.id}">編集</button>
+      <button class="small danger" data-action="delPantry" data-id="${p.id}">削除</button></li>`).join('')}</ul>` : '<div class="empty">まだ登録がありません</div>'}
+    ${S.pantry.length ? `<p class="muted small">量を「300g」「3個」のように書くと、買い物リストで不足分を計算します。量なしは「家にある」として扱います。</p>` : ''}
+  </div>
+  <h2>食べたい物</h2>
+  <div class="card">
+    <div class="row">
+      <input class="grow" id="wantName" placeholder="料理名（例: 麻婆豆腐）" enterkeyhint="done">
+      <button class="primary" data-action="addWant">追加</button>
+    </div>
+    ${S.wants.length ? `<ul class="list" style="margin-top:6px">${S.wants.map((w) => `
+      <li><div class="grow">${esc(w.name)}</div><button class="small danger" data-action="delWant" data-id="${w.id}">削除</button></li>`).join('')}</ul>` : '<p class="muted small" style="margin-top:8px">空でも大丈夫です。登録すると週のどこかに入れてもらいます。</p>'}
+  </div>`;
+  return html;
+}
+
+function renderTools() {
+  return `<div class="row between"><h2>家電・器具</h2><button class="primary small" data-action="addAppliance">＋ 追加</button></div>
+  ${S.appliances.length ? S.appliances.map((a) => `
+    <div class="card">
+      <div class="row between"><h3 class="grow">${esc(a.name)}</h3>
+        <button class="small ghost" data-action="editAppliance" data-id="${a.id}">編集</button>
+        <button class="small danger" data-action="delAppliance" data-id="${a.id}">削除</button>
+      </div>
+      ${a.skill ? `<p class="small"><span class="muted">得意技：</span>${esc(a.skill)}</p>` : ''}
+      ${a.memo ? `<p class="small"><span class="muted">メモ：</span>${esc(a.memo)}</p>` : ''}
+    </div>`).join('') : '<div class="empty">登録がありません。「＋ 追加」から登録できます。</div>'}`;
+}
+
+function lineChart(series, opts = {}) {
+  const W = 340, H = 180, L = 34, R = 10, T = 10, B = 24;
+  const pts = series.flatMap((s) => s.points);
+  if (!pts.length) return '';
+  const ts = pts.map((p) => p.t), vs = pts.map((p) => p.v);
+  let tmin = Math.min(...ts), tmax = Math.max(...ts);
+  if (tmin === tmax) { tmin -= 86400000; tmax += 86400000; }
+  let vmin = Math.min(...vs), vmax = Math.max(...vs);
+  const padv = Math.max((vmax - vmin) * 0.12, opts.minPad || 1);
+  vmin -= padv; vmax += padv;
+  const x = (t) => L + ((t - tmin) / (tmax - tmin)) * (W - L - R);
+  const y = (v) => T + (1 - (v - vmin) / (vmax - vmin)) * (H - T - B);
+  let g = '';
+  for (let i = 0; i <= 4; i++) {
+    const v = vmin + ((vmax - vmin) * i) / 4, yy = y(v);
+    g += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="currentColor" stroke-opacity=".12"/><text x="${L - 4}" y="${yy + 3}" text-anchor="end">${Math.round(v * (opts.dec ? 10 : 1)) / (opts.dec ? 10 : 1)}</text>`;
+  }
+  const d1 = new Date(tmin), d2 = new Date(tmax);
+  g += `<text x="${L}" y="${H - 6}">${d1.getMonth() + 1}/${d1.getDate()}</text><text x="${W - R}" y="${H - 6}" text-anchor="end">${d2.getMonth() + 1}/${d2.getDate()}</text>`;
+  const lines = series.map((s) => {
+    if (!s.points.length) return '';
+    const p = s.points.map((q) => `${x(q.t).toFixed(1)},${y(q.v).toFixed(1)}`).join(' ');
+    const dots = s.points.length <= 40 ? s.points.map((q) => `<circle cx="${x(q.t).toFixed(1)}" cy="${y(q.v).toFixed(1)}" r="2.6" fill="${s.color}"/>`).join('') : '';
+    return `<polyline points="${p}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>${dots}`;
+  }).join('');
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.label || 'グラフ')}" style="color:var(--text)">${g}${lines}</svg>`;
+}
+
+function renderHealth() {
+  const sorted = [...S.health].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  const cut = healthRange ? addDays(today(), -healthRange) : '0000-00-00';
+  const inRange = [...sorted].reverse().filter((h) => h.date >= cut);
+  const tp = (h) => parseYmd(h.date).getTime();
+  const wPts = inRange.filter((h) => h.weight != null).map((h) => ({ t: tp(h), v: h.weight }));
+  const sysPts = inRange.filter((h) => h.sys != null).map((h) => ({ t: tp(h), v: h.sys }));
+  const diaPts = inRange.filter((h) => h.dia != null).map((h) => ({ t: tp(h), v: h.dia }));
+  const pulsePts = inRange.filter((h) => h.pulse != null).map((h) => ({ t: tp(h), v: h.pulse }));
+  const css = getComputedStyle(document.documentElement);
+  const cA = css.getPropertyValue('--accent').trim(), cB = css.getPropertyValue('--blue').trim(), cO = css.getPropertyValue('--ok').trim();
+  return `<h2>健康記録</h2>
+  <div class="notice">記録はこの端末の中だけに保存され、外部へは送信されません。このアプリは記録を見やすくするためのもので、診断や治療の助言は行いません。</div>
+  <div class="card">
+    <label class="f" for="hDate">日付</label>
+    <input type="date" id="hDate" value="${today()}">
+    <div class="row">
+      <div class="grow"><label class="f" for="hWeight">体重（kg）</label><input id="hWeight" inputmode="decimal" placeholder="例: 65.2"></div>
+      <div class="grow"><label class="f" for="hPulse">脈拍（任意）</label><input id="hPulse" inputmode="numeric" placeholder="例: 70"></div>
+    </div>
+    <div class="row">
+      <div class="grow"><label class="f" for="hSys">血圧・上</label><input id="hSys" inputmode="numeric" placeholder="例: 125"></div>
+      <div class="grow"><label class="f" for="hDia">血圧・下</label><input id="hDia" inputmode="numeric" placeholder="例: 80"></div>
+    </div>
+    <button class="primary" style="width:100%;margin-top:12px" data-action="addHealth">保存</button>
+  </div>
+  ${sorted.length ? `
+  <div class="seg" style="margin:14px 0 4px">
+    ${[[30, '30日'], [90, '90日'], [365, '1年'], [0, '全期間']].map(([v, l]) => `<button class="${healthRange === v ? 'on' : ''}" data-action="hRange" data-v="${v}">${l}</button>`).join('')}
+  </div>
+  <div class="card"><h3>体重 <span class="muted small">kg</span></h3>
+    ${wPts.length ? lineChart([{ color: cA, points: wPts }], { dec: true, minPad: 0.5, label: '体重の推移' }) : '<p class="muted small">この期間の記録がありません</p>'}
+  </div>
+  <div class="card"><h3>血圧 <span class="muted small">mmHg</span></h3>
+    ${sysPts.length || diaPts.length ? lineChart([{ color: cA, points: sysPts }, { color: cB, points: diaPts }, { color: cO, points: pulsePts }], { minPad: 3, label: '血圧の推移' }) +
+      `<div class="legend"><i style="background:${cA}"></i>上<i style="background:${cB}"></i>下${pulsePts.length ? `<i style="background:${cO}"></i>脈拍` : ''}</div>` : '<p class="muted small">この期間の記録がありません</p>'}
+  </div>
+  <h2>一覧</h2>
+  <div class="card"><ul class="list">${sorted.map((h) => `
+    <li><div class="grow"><div><b>${mdw(h.date)}</b> <span class="muted small">${h.date.slice(0, 4)}</span></div>
+      <div class="small">${[h.weight != null ? `体重 ${fmtNum(h.weight)}kg` : '', h.sys != null ? `血圧 ${fmtNum(h.sys)}/${fmtNum(h.dia)}` : '', h.pulse != null ? `脈拍 ${fmtNum(h.pulse)}` : ''].filter(Boolean).join('　')}</div></div>
+      <button class="small danger" data-action="delHealth" data-id="${h.id}">削除</button></li>`).join('')}</ul></div>` : '<div class="empty">まだ記録がありません</div>'}`;
+}
+
+/* ---------------- modals: forms ---------------- */
+function formModal(title, fields, values, onSave) {
+  openModal(`<h2>${esc(title)}</h2>
+    ${fields.map((f) => `<label class="f" for="fm_${f.key}">${esc(f.label)}</label>${f.type === 'textarea'
+      ? `<textarea id="fm_${f.key}" placeholder="${esc(f.placeholder || '')}">${esc(values[f.key] || '')}</textarea>`
+      : `<input id="fm_${f.key}" value="${esc(values[f.key] || '')}" placeholder="${esc(f.placeholder || '')}">`}`).join('')}
+    <div class="actions"><button class="ghost" data-x="close">やめる</button><button class="primary" data-x="ok">保存</button></div>`,
+  (m, close) => {
+    m.querySelector('[data-x=close]').onclick = close;
+    m.querySelector('[data-x=ok]').onclick = () => {
+      const out = {};
+      fields.forEach((f) => { out[f.key] = m.querySelector(`#fm_${f.key}`).value.trim(); });
+      if (fields[0].required && !out[fields[0].key]) { toast(`${fields[0].label}を入力してください`); return; }
+      close(); onSave(out);
+    };
+  });
+}
+const APPLIANCE_FIELDS = [
+  { key: 'name', label: '名前', required: true, placeholder: '例: ホットクック' },
+  { key: 'skill', label: '得意技', type: 'textarea', placeholder: '例: 無水調理、煮込み' },
+  { key: 'memo', label: 'メモ', type: 'textarea', placeholder: '例: 2.4L、予約は12時間まで' }
+];
+
+function openChangeDay(dayNo) {
+  const w = currentWeek(); if (!w) return;
+  const d = w.days.find((x) => x.day === dayNo);
+  openModal(`<h2>${dayNo}日目を変更 <span class="muted small">${mdw(addDays(w.startDate, dayNo - 1))}</span></h2>
+    <p class="muted small">今：${esc([d && d.main, d && d.side, d && d.soup].filter(Boolean).join(' ／ ') || 'なし')}</p>
+    <div class="ai-box" style="margin:12px 0">
+      <button class="ai mini" data-x="ai">AI</button>
+      <div class="steps">この日だけを作り直す質問文をコピーして Muse を開きます。回答をコピーしたら下のボタンを押してください。</div>
+    </div>
+    <button class="primary" style="width:100%" data-x="paste">貼り付けて読み取る</button>
+    <div class="actions"><button class="ghost" data-x="close">閉じる</button></div>`,
+  (m, close) => {
+    m.querySelector('[data-x=close]').onclick = close;
+    m.querySelector('[data-x=ai]').onclick = () => runAI(buildDayPrompt(w, dayNo));
+    m.querySelector('[data-x=paste]').onclick = () => readPaste((text) => {
+      try {
+        const days = parseAIResponse(text);
+        const nd = days.find((x) => x.day === dayNo) || days[0];
+        const idx = w.days.findIndex((x) => x.day === dayNo);
+        const newDay = normalizeDay({ ...nd, day: dayNo }, dayNo);
+        if (idx >= 0) w.days[idx] = newDay; else w.days.push(newDay);
+        w.updatedAt = new Date().toISOString();
+        save(); close(); render();
+        toast(`${dayNo}日目を変更しました。買い物リストも更新しました`);
+      } catch (e) { showError('読み取りに失敗しました', e, e.details); }
+    });
+  });
+}
+
+function openWeekView(id) {
+  const w = S.weeks.find((x) => x.id === id); if (!w) return;
+  openModal(`<h2>${mdw(w.startDate)}〜${mdw(addDays(w.startDate, 6))}</h2>
+    <p class="muted small">作成：${new Date(w.createdAt).toLocaleString('ja-JP')}${w.updatedAt !== w.createdAt ? `　最終変更：${new Date(w.updatedAt).toLocaleString('ja-JP')}` : ''}</p>
+    ${[...w.days].sort((a, b) => a.day - b.day).map((d) => dayCard(w, d, false)).join('')}
+    <div class="actions">
+      <button class="danger" data-x="del">この週を削除</button>
+      ${w.id !== S.currentWeekId ? '<button class="ghost" data-x="use">今週のメニューにする</button>' : ''}
+      <button class="primary" data-x="close">閉じる</button>
+    </div>`,
+  (m, close) => {
+    m.querySelector('[data-x=close]').onclick = close;
+    const use = m.querySelector('[data-x=use]');
+    if (use) use.onclick = () => { S.currentWeekId = w.id; save(); close(); render(); toast('今週のメニューに設定しました'); };
+    m.querySelector('[data-x=del]').onclick = () => {
+      if (!confirm('この週のメニューを履歴から削除しますか？')) return;
+      S.weeks = S.weeks.filter((x) => x.id !== w.id);
+      if (S.currentWeekId === w.id) S.currentWeekId = S.weeks.length ? S.weeks[S.weeks.length - 1].id : null;
+      save(); close(); render();
+    };
+  });
+}
+
+function openSettings() {
+  openModal(`<h2>設定・バックアップ</h2>
+    <div class="card">
+      <h3>バックアップ</h3>
+      <p class="muted small">すべてのデータを JSON ファイルに書き出します。iPhone では共有シートの「"ファイル"に保存」から iCloud Drive を選んでください。</p>
+      <div class="row wrap" style="margin-top:8px">
+        <button class="primary grow" data-x="export">JSON を書き出す</button>
+        <button class="ghost grow" data-x="import">JSON を読み込む</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>メニュー作成</h3>
+      <label class="f" for="setServings">何人分</label>
+      <input id="setServings" type="number" min="1" max="10" inputmode="numeric" value="${esc(S.settings.servings)}">
+      <label class="f" for="setUrl">AI ボタンで開くページ</label>
+      <input id="setUrl" type="url" value="${esc(S.settings.aiUrl)}">
+      <button class="ghost" style="margin-top:10px;width:100%" data-x="saveSettings">設定を保存</button>
+    </div>
+    <div class="card">
+      <h3>家電・器具の初期データ</h3>
+      <p class="muted small">消してしまった初期の家電・器具を戻します（同じ名前のものは追加しません）。</p>
+      <button class="ghost" style="width:100%;margin-top:8px" data-x="restore">初期の家電・器具を戻す</button>
+    </div>
+    <div class="card">
+      <h3>すべて消去</h3>
+      <p class="muted small">この端末に保存したデータをすべて消します。先に書き出しをおすすめします。</p>
+      <button class="danger" style="width:100%;margin-top:8px" data-x="reset">すべてのデータを消去</button>
+    </div>
+    <p class="muted small">Myクッカー ${APP_VERSION}　データはこの端末の中だけに保存されます。</p>
+    <div class="actions"><button class="primary" data-x="close">閉じる</button></div>`,
+  (m, close) => {
+    m.querySelector('[data-x=close]').onclick = close;
+    m.querySelector('[data-x=export]').onclick = exportJson;
+    m.querySelector('[data-x=import]').onclick = () => { $('#importFile').value = ''; $('#importFile').click(); };
+    m.querySelector('[data-x=saveSettings]').onclick = () => {
+      const n = Math.max(1, Math.min(10, parseInt(m.querySelector('#setServings').value, 10) || 2));
+      const u = m.querySelector('#setUrl').value.trim() || 'https://muse.ai';
+      if (!/^https?:\/\//i.test(u)) { toast('https:// から始まるアドレスを入れてください'); return; }
+      S.settings.servings = n; S.settings.aiUrl = u; save(); toast('設定を保存しました');
+    };
+    m.querySelector('[data-x=restore]').onclick = () => {
+      const names = new Set(S.appliances.map((a) => normName(a.name)));
+      const add = DEFAULT_APPLIANCES.filter((a) => !names.has(normName(a.name))).map((a) => ({ id: uid(), ...a }));
+      S.appliances.push(...add); save(); render(); toast(add.length ? `${add.length}件戻しました` : '戻すものはありませんでした');
+    };
+    m.querySelector('[data-x=reset]').onclick = () => {
+      if (!confirm('すべてのデータを消去します。元に戻せません。よろしいですか？')) return;
+      S = defaultData(); save(); close(); render(); toast('消去しました');
+    };
+  });
+}
+
+async function exportJson() {
+  try {
+    const data = { ...S, exportedAt: new Date().toISOString(), appVersion: APP_VERSION };
+    const text = JSON.stringify(data, null, 2);
+    const d = new Date();
+    const name = `mycooker-backup-${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}-${pad2(d.getHours())}${pad2(d.getMinutes())}.json`;
+    const file = new File([text], name, { type: 'application/json' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: 'Myクッカー バックアップ' }); toast('書き出しました'); return; }
+      catch (e) { if (e && e.name === 'AbortError') return; /* fall back to download */ }
+    }
+    const url = URL.createObjectURL(file);
+    const a = document.createElement('a');
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    toast('書き出しました');
+  } catch (e) { showError('書き出しに失敗しました', e); }
+}
+function importJsonFile(file) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const obj = JSON.parse(String(reader.result).replace(/^﻿/, ''));
+      if (!obj || typeof obj !== 'object' || (!Array.isArray(obj.appliances) && !Array.isArray(obj.weeks) && !Array.isArray(obj.health))) {
+        throw new Error('Myクッカーのバックアップファイルではないようです（appliances / weeks / health が見つかりません）。');
+      }
+      const next = normalizeData(obj);
+      const summary = `家電 ${next.appliances.length}件、食材 ${next.pantry.length}件、食べたい物 ${next.wants.length}件、メニュー ${next.weeks.length}週、健康記録 ${next.health.length}件`;
+      if (!confirm(`読み込むと、今のデータはすべて置き換わります。\n\n読み込む内容: ${summary}\n\nよろしいですか？`)) return;
+      S_LOAD_FAILED = false;
+      S = next; save();
+      document.querySelectorAll('.modal-back').forEach(closeModal);
+      render(); toast('読み込みました');
+    } catch (e) { showError('JSON の読み込みに失敗しました', e, `ファイル名: ${file.name}\nサイズ: ${file.size} バイト`); }
+  };
+  reader.onerror = () => showError('ファイルを読めませんでした', reader.error, `ファイル名: ${file.name}`);
+  reader.readAsText(file);
+}
+
+/* ---------------- actions ---------------- */
+const actions = {
+  aiWeek() { runAI(buildWeekPrompt(menuStartDate)); },
+  pasteWeek() {
+    readPaste((text) => {
+      try {
+        const days = parseAIResponse(text);
+        const map = new Map();
+        days.forEach((d, i) => { const n = d.day >= 1 && d.day <= 7 ? d.day : i + 1; if (!map.has(n) && n <= 7) map.set(n, normalizeDay({ ...d, day: n }, n)); });
+        const list = [...map.values()].sort((a, b) => a.day - b.day);
+        if (!list.length) throw new Error('メニューが0日分でした。');
+        const week = { id: uid(), startDate: menuStartDate, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), days: list, checked: {} };
+        week.updatedAt = week.createdAt;
+        S.weeks.push(week); S.currentWeekId = week.id;
+        save(); render();
+        if (list.length < 7) toast(`${list.length}日分を読み取りました（7日分ではありませんでした）`);
+        else toast('7日分のメニューを保存しました');
+      } catch (e) { showError('読み取りに失敗しました', e, e.details); }
+    });
+  },
+  changeDay(el) { openChangeDay(Number(el.dataset.day)); },
+  viewWeek(el) { openWeekView(el.dataset.id); },
+  uncheckAll() { const w = currentWeek(); if (w) { w.checked = {}; save(); render(); } },
+  addPantry() {
+    const n = $('#pantryName').value.trim(), a = $('#pantryAmount').value.trim();
+    if (!n) { toast('食材名を入れてください'); return; }
+    const ex = S.pantry.find((p) => normName(p.name) === normName(n));
+    if (ex) { ex.amount = a || ex.amount; toast('同じ名前があったので量を更新しました'); }
+    else S.pantry.push({ id: uid(), name: n, amount: a });
+    save(); render(); $('#pantryName').focus();
+  },
+  addSeasonings() {
+    const names = new Set(S.pantry.map((p) => normName(p.name)));
+    const add = BASIC_SEASONINGS.filter((s) => !names.has(normName(s)));
+    add.forEach((s) => S.pantry.push({ id: uid(), name: s, amount: '' }));
+    save(); render(); toast(add.length ? `${add.length}件追加しました` : 'すでに登録済みです');
+  },
+  editPantry(el) {
+    const p = S.pantry.find((x) => x.id === el.dataset.id); if (!p) return;
+    formModal('食材を編集', [{ key: 'name', label: '食材名', required: true }, { key: 'amount', label: '量（任意）', placeholder: '例: 300g、3個' }], p, (v) => { p.name = v.name; p.amount = v.amount; save(); render(); });
+  },
+  delPantry(el) { S.pantry = S.pantry.filter((x) => x.id !== el.dataset.id); save(); render(); },
+  addWant() {
+    const n = $('#wantName').value.trim();
+    if (!n) { toast('料理名を入れてください'); return; }
+    S.wants.push({ id: uid(), name: n }); save(); render(); $('#wantName').focus();
+  },
+  delWant(el) { S.wants = S.wants.filter((x) => x.id !== el.dataset.id); save(); render(); },
+  addAppliance() { formModal('家電・器具を追加', APPLIANCE_FIELDS, {}, (v) => { S.appliances.push({ id: uid(), ...v }); save(); render(); }); },
+  editAppliance(el) {
+    const a = S.appliances.find((x) => x.id === el.dataset.id); if (!a) return;
+    formModal('家電・器具を編集', APPLIANCE_FIELDS, a, (v) => { Object.assign(a, v); save(); render(); });
+  },
+  delAppliance(el) {
+    const a = S.appliances.find((x) => x.id === el.dataset.id); if (!a) return;
+    if (!confirm(`「${a.name}」を削除しますか？`)) return;
+    S.appliances = S.appliances.filter((x) => x.id !== a.id); save(); render();
+  },
+  addHealth() {
+    const date = $('#hDate').value || today();
+    const weight = numOrNull($('#hWeight').value), sys = numOrNull($('#hSys').value), dia = numOrNull($('#hDia').value), pulse = numOrNull($('#hPulse').value);
+    if (weight == null && sys == null && dia == null) { toast('体重か血圧を入れてください'); return; }
+    if ((sys == null) !== (dia == null)) { toast('血圧は上と下の両方を入れてください'); return; }
+    if (weight != null && (weight <= 0 || weight > 500)) { toast('体重の数字を確認してください'); return; }
+    if (sys != null && (sys <= 0 || sys > 300 || dia <= 0 || dia > 250)) { toast('血圧の数字を確認してください'); return; }
+    S.health.push({ id: uid(), date, weight, sys, dia, pulse });
+    save(); render(); toast('記録しました');
+  },
+  delHealth(el) {
+    if (!confirm('この記録を削除しますか？')) return;
+    S.health = S.health.filter((x) => x.id !== el.dataset.id); save(); render();
+  },
+  hRange(el) { healthRange = Number(el.dataset.v); render(); },
+  openSettings() { openSettings(); }
+};
+
+document.addEventListener('click', (e) => {
+  const tab = e.target.closest('#tabs button');
+  if (tab) { setTab(tab.dataset.tab); return; }
+  const el = e.target.closest('[data-action]');
+  if (!el) return;
+  const fn = actions[el.dataset.action];
+  if (!fn) return;
+  try { fn(el); } catch (err) { showError('操作中にエラーが発生しました', err); }
+});
+document.addEventListener('change', (e) => {
+  const el = e.target;
+  try {
+    if (el.dataset.change === 'startDate') menuStartDate = el.value || today();
+    if (el.dataset.change === 'shopCheck') {
+      const w = currentWeek(); if (!w) return;
+      const it = buildShopping(w).need.find((x) => x.key === el.dataset.key);
+      if (el.checked && it) w.checked[el.dataset.key] = qtyLabel(it); else delete w.checked[el.dataset.key];
+      save(); render();
+    }
+  } catch (err) { showError('操作中にエラーが発生しました', err); }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || e.isComposing) return;
+  const id = e.target.id;
+  if (id === 'pantryName') { e.preventDefault(); $('#pantryAmount').focus(); }
+  else if (id === 'pantryAmount') { e.preventDefault(); actions.addPantry(); }
+  else if (id === 'wantName') { e.preventDefault(); actions.addWant(); }
+});
+$('#importFile').addEventListener('change', (e) => { const f = e.target.files && e.target.files[0]; if (f) importJsonFile(f); });
+
+// 初回起動時は初期データを保存
+if (!localStorage.getItem(STORE_KEY) && !S_LOAD_FAILED) { try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (_) { /* ignore */ } }
+render();
+
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  navigator.serviceWorker.register('sw.js').catch((e) => console.warn('service worker', e));
+}
+</script>
+</body>
+</html>

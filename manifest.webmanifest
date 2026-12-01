@@ -1,0 +1,15 @@
+{
+  "name": "Myクッカー",
+  "short_name": "Myクッカー",
+  "description": "家電・食材・食べたい物から一週間の夕食メニューと買い物リストを作り、体重・血圧を記録するアプリ",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fff8f3",
+  "theme_color": "#e86a33",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

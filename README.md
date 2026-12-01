@@ -56,6 +56,8 @@ JSON が多少崩れていても（全角の引用符、末尾のカンマ、日
       "day": 1,
       "main": "主菜", "side": "副菜", "soup": "汁物",
       "appliances": ["ホットクック"],
+      "protein": 45,
+      "hair": "鉄・亜鉛（レバー、牡蠣）",
       "ingredients": [{"name": "鶏もも肉", "amount": 300, "unit": "g"}],
       "memo": "任意"
     }
@@ -65,4 +67,4 @@ JSON が多少崩れていても（全角の引用符、末尾のカンマ、日
 
 ## 更新するとき
 
-`index.html` を直したら、`sw.js` の先頭の `CACHE = 'mycooker-v1'` の数字を上げてからアップロードすると、iPhone 側にも確実に反映されます。
+`index.html` を直したら、`sw.js` の先頭の `CACHE = 'mycooker-v3'` の数字を上げてからアップロードすると、iPhone 側にも確実に反映されます。

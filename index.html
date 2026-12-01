@@ -153,7 +153,7 @@ pre.err{white-space:pre-wrap; word-break:break-word; background:var(--card); bor
    - 外部への送信、API キー、有料 API は一切使いません。
    - 健康記録は端末内だけで扱い、診断や治療の助言はしません。
    ============================================================ */
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.2.0';
 const STORE_KEY = 'mycooker.data.v1';
 const TAB_KEY = 'mycooker.tab';
 
@@ -314,8 +314,16 @@ function normalizeDay(x, fallbackDay) {
     main: String(x.main || ''), side: String(x.side || ''), soup: String(x.soup || ''),
     appliances: Array.isArray(x.appliances) ? x.appliances.map(String).filter(Boolean) : [],
     ingredients: Array.isArray(x.ingredients) ? x.ingredients.filter((g) => g && g.name).map((g) => ({ name: String(g.name), amount: g.amount == null || g.amount === '' ? null : Number(g.amount), unit: String(g.unit || '') })) : [],
-    memo: String(x.memo || '')
+    memo: String(x.memo || ''),
+    protein: proteinOrNull(x.protein),
+    hair: String(x.hair || '')
   };
+}
+function proteinOrNull(v) {
+  if (v == null || v === '') return null;
+  const m = nfkc(v).match(/\d+(?:\.\d+)?/);
+  const n = m ? Number(m[0]) : NaN;
+  return isFinite(n) && n > 0 && n < 1000 ? n : null;
 }
 
 /* ---------------- amount / name normalization ---------------- */
@@ -376,12 +384,23 @@ function contextBlock() {
   }
   return lines.join('\n');
 }
+const DIET_POLICY = `【食事の方針】
+- お腹まわりの脂肪を落として、筋肉質な体を目指しています。
+- 食べる量はしっかりある人なので、量は減らしすぎないでください。
+- タンパク質は多めに。肉・魚・卵に加えて、豆乳・豆腐・納豆などの大豆製品も適宜入れてください。
+- 野菜は多めにして、スープなどでかさ増ししてください。
+- 各日の「タンパク質の目安（グラム）」も書いてください（1人分のおおよその量で構いません）。
+- 髪の材料になる栄養を意識してください。タンパク質に加えて、鉄・亜鉛・ビタミンD・ビタミンB群・オメガ3脂肪酸を含む食材を優先的に使ってください。
+  食材の例：卵、赤身の肉、レバー、魚（サバ、サーモン、イワシなど）、牡蠣などの貝類、大豆製品（豆腐、納豆、豆乳）、海藻（わかめ、ひじき）、ナッツ類、緑黄色野菜（ほうれん草、小松菜、ブロッコリー）。
+- 各日の「髪メモ」として、その日のメニューに含まれる髪向けの栄養と、その食材を短く1行で書いてください（例：鉄・亜鉛（レバー、牡蠣））。数値の計算は不要です。`;
 function formatBlock(dayNumbers) {
   const first = dayNumbers[0];
   const count = dayNumbers.length;
   return `【回答の形式】（アプリが自動で読み取るので、必ずこの形式を守ってください）
 - 説明文やあいさつは不要です。下の形の JSON を \`\`\`json と \`\`\` で囲んで、1つだけ出力してください。
 - "days" には ${count === 1 ? `${first}日目の1日分だけ（"day": ${first}）` : `1日目から7日目までの7日分（"day": 1〜7）`} を入れてください。
+- "protein" は、その日の夕食の1人分のタンパク質のおおよその量（グラム）を数字だけで（例: 45）。
+- "hair" は「髪メモ」です。その日に含まれる髪向けの栄養と食材を短く1行で（例: "鉄・亜鉛（レバー、牡蠣）"）。
 - "amount" は数字だけ（例: 300、0.5）。量を決めにくい物は "amount": null、"unit": "適量" にしてください。
 - 食材名は「鶏もも肉」「玉ねぎ」のような一般的な名前で、同じ食材は毎回同じ表記にそろえてください。
 - 調味料も必要なら "ingredients" に入れてください。
@@ -401,6 +420,8 @@ function formatBlock(dayNumbers) {
         {"name": "玉ねぎ", "amount": 1, "unit": "個"},
         {"name": "しょうゆ", "amount": 2, "unit": "大さじ"}
       ],
+      "protein": 45,
+      "hair": "鉄・亜鉛（レバー、牡蠣）",
       "memo": "ひとことメモ（作り方のコツなど。任意）"
     }
   ]
@@ -418,6 +439,8 @@ function buildWeekPrompt(startDate) {
 - 家にある食材をできるだけ優先して使い、食べたい物があれば週のどこかに入れてください。
 - 同じ料理が続かないように、和・洋・中などのバランスもお願いします。
 
+${DIET_POLICY}
+
 ${contextBlock()}
 
 ${formatBlock([1, 2, 3, 4, 5, 6, 7])}`;
@@ -434,6 +457,8 @@ function buildDayPrompt(week, dayNo) {
 - 今の${dayNo}日目（${cur ? [cur.main, cur.side, cur.soup].filter(Boolean).join(' ／ ') : 'なし'}）とは違う料理にしてください。
 - ほかの日と同じ料理にならないようにしてください。
 ${others || '- （ほかの日のメニューなし）'}
+
+${DIET_POLICY}
 
 ${contextBlock()}
 
@@ -477,6 +502,8 @@ const KEY_ALIASES = {
   soup: ['soup', '汁物', 'スープ', 'みそ汁'],
   appliances: ['appliances', 'tools', 'equipment', 'devices', '家電', '器具', '家電・器具', '使用する家電・器具', '使う家電'],
   ingredients: ['ingredients', 'foods', 'materials', '食材', '材料', '必要な食材'],
+  protein: ['protein', 'protein_g', 'proteinGrams', 'protein_grams', 'タンパク質', 'たんぱく質', 'たんぱく質の目安', 'タンパク質の目安', 'その日のタンパク質の目安', 'タンパク質(g)', 'タンパク質の目安(g)'],
+  hair: ['hair', 'hairMemo', 'hair_memo', 'hair_note', '髪メモ', '髪', '髪向け', '髪向けの栄養'],
   memo: ['memo', 'note', 'notes', 'tips', 'メモ', 'ひとこと'],
   name: ['name', 'item', 'food', '名前', '食材名', '材料名'],
   amount: ['amount', 'qty', 'quantity', '分量', '量', '数量'],
@@ -538,7 +565,9 @@ function dayFromObj(o, idx) {
   return {
     day: Number(dayNo) || idx + 1,
     main: asText(pick(o, 'main')), side: asText(pick(o, 'side')), soup: asText(pick(o, 'soup')),
-    appliances: asList(pick(o, 'appliances')), ingredients: ingList, memo: asText(pick(o, 'memo'))
+    appliances: asList(pick(o, 'appliances')), ingredients: ingList, memo: asText(pick(o, 'memo')),
+    protein: proteinOrNull(pick(o, 'protein')),
+    hair: asText(pick(o, 'hair'))
   };
 }
 function jsonCandidates(text) {
@@ -588,20 +617,22 @@ function parsePlainText(text) {
   const lines = nfkc(text).split(/\r?\n/);
   const days = [];
   let cur = null, mode = null;
-  const startDay = (n) => { cur = { day: n, main: '', side: '', soup: '', appliances: [], ingredients: [], memo: '' }; days.push(cur); mode = null; };
+  const startDay = (n) => { cur = { day: n, main: '', side: '', soup: '', appliances: [], ingredients: [], memo: '', protein: null, hair: '' }; days.push(cur); mode = null; };
   for (let raw of lines) {
     const line = raw.replace(/[*#>]+/g, ' ').trim();
     if (!line) continue;
     const dm = line.match(/^(?:【|\[)?\s*(?:(\d+)\s*日目|day\s*(\d+)|第\s*(\d+)\s*日)/i);
     if (dm) { startDay(Number(dm[1] || dm[2] || dm[3])); const rest = line.replace(dm[0], ''); if (!/[:：]/.test(rest)) continue; }
     if (!cur) continue;
-    const f = line.match(/^(?:[-・•]\s*)?(主菜|副菜|汁物|スープ|家電[^:：]*|器具[^:：]*|使用[^:：]*|使う[^:：]*|食材[^:：]*|材料[^:：]*|必要な食材[^:：]*|メモ)\s*[:：]\s*(.*)$/);
+    const f = line.match(/^(?:[-・•]\s*)?(主菜|副菜|汁物|スープ|家電[^:：]*|器具[^:：]*|使用[^:：]*|使う[^:：]*|タンパク質[^:：]*|たんぱく質[^:：]*|髪メモ|髪[^:：]*|食材[^:：]*|材料[^:：]*|必要な食材[^:：]*|メモ)\s*[:：]\s*(.*)$/);
     if (f) {
       const k = f[1], v = f[2].trim();
       if (k === '主菜') { cur.main = v; mode = null; }
       else if (k === '副菜') { cur.side = v; mode = null; }
       else if (k === '汁物' || k === 'スープ') { cur.soup = v; mode = null; }
       else if (/^(家電|器具|使用|使う)/.test(k)) { cur.appliances = asList(v); mode = null; }
+      else if (/^(タンパク質|たんぱく質)/.test(k)) { cur.protein = proteinOrNull(v); mode = null; }
+      else if (/^髪/.test(k)) { cur.hair = v; mode = null; }
       else if (/^(食材|材料|必要な食材)/.test(k)) { mode = 'ing'; if (v) v.split(/[、,]/).map(parseIngredient).filter(Boolean).forEach((g) => cur.ingredients.push(g)); }
       else if (k === 'メモ') { cur.memo = v; mode = null; }
       continue;
@@ -735,6 +766,8 @@ function dayCard(week, d, editable) {
       <dt>副菜</dt><dd>${esc(d.side) || '—'}</dd>
       <dt>汁物</dt><dd>${esc(d.soup) || '—'}</dd>
     </dl>
+    ${d.protein != null ? `<p class="small" style="margin:2px 0 ${d.hair ? 0 : 6}px"><span class="muted">タンパク質の目安：</span><b>約${fmtNum(d.protein)}g</b></p>` : ''}
+    ${d.hair ? `<p class="small" style="margin:2px 0 6px"><span class="muted">髪メモ：</span>${esc(d.hair)}</p>` : ''}
     ${d.appliances.length ? `<div>${d.appliances.map((a) => `<span class="chip">${esc(a)}</span>`).join('')}</div>` : ''}
     ${d.ingredients.length ? `<details><summary>食材（${d.ingredients.length}品）</summary><ul class="ing">${d.ingredients.map((g) => `<li>${esc(g.name)} <span class="muted">${esc(g.amount != null ? `${fmtNum(g.amount)}${g.unit}`.replace(/^(\d.*)(大さじ|小さじ|カップ)$/, '$2$1') : g.unit || '適量')}</span></li>`).join('')}</ul></details>` : ''}
     ${d.memo ? `<p class="muted small">💡 ${esc(d.memo)}</p>` : ''}

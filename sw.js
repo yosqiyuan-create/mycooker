@@ -1,5 +1,5 @@
 // Myクッカー service worker（オフライン用キャッシュ。外部への通信はしません）
-const CACHE = 'mycooker-v1';
+const CACHE = 'mycooker-v3';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
